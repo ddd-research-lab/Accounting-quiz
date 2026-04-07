@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勘定科目クイズ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ee;
+  --surface: #ffffff;
+  --surface2: #f0ede6;
+  --border: #ddd9d0;
+  --border-strong: #c8c4bb;
+  --text: #1a1916;
+  --text-muted: #6b6860;
+  --text-hint: #9b9890;
+  --accent: #2d5a3d;
+  --accent-light: #e8f0eb;
+  --accent-text: #1e3d2a;
+  --danger: #8b2c2c;
+  --danger-light: #f5e8e8;
+  --danger-text: #5c1a1a;
+  --warning: #7a5c1a;
+  --warning-light: #faf3e0;
+  --mono: 'DM Mono', monospace;
+  --sans: 'Noto Sans JP', sans-serif;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.site-header {
+  width: 100%;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.site-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.site-sub {
+  font-size: 12px;
+  color: var(--text-hint);
+}
+
+.container {
+  width: 100%;
+  max-width: 560px;
+  padding: 24px 16px 48px;
+}
+
+/* Stats bar */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.stat-val {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1;
+}
+
+.stat-val.accent { color: var(--accent); }
+.stat-val.streak { color: var(--warning); }
+
+.stat-label {
+  font-size: 10px;
+  color: var(--text-hint);
+  margin-top: 4px;
+  letter-spacing: 0.03em;
+}
+
+/* Progress */
+.progress-wrap {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-track {
+  flex: 1;
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.progress-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-hint);
+  white-space: nowrap;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* Controls row */
+.controls-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.mode-btn {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+}
+
+.mode-btn:hover { background: var(--surface2); color: var(--text); }
+.mode-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.hint-toggle {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--text-muted);
+  user-select: none;
+  padding: 5px 0;
+}
+
+.hint-toggle input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Question card */
+.question-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 14px;
+  position: relative;
+}
+
+.q-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.q-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-hint);
+}
+
+.q-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--accent-light);
+  color: var(--accent-text);
+  letter-spacing: 0.03em;
+}
+
+.q-text {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.q-hint {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: var(--warning-light);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--warning);
+  border-left: 3px solid #c8a830;
+}
+
+.q-hint::before {
+  content: 'ヒント　';
+  font-weight: 700;
+}
+
+/* Options */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 400px) {
+  .options-grid { grid-template-columns: 1fr; }
+}
+
+.opt-btn {
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.4;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.opt-btn:hover:not(:disabled) {
+  background: var(--surface2);
+  border-color: var(--accent);
+}
+
+.opt-btn:disabled { cursor: default; }
+
+.opt-btn.correct {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.opt-btn.wrong {
+  background: var(--danger-light);
+  border-color: var(--danger);
+  color: var(--danger-text);
+}
+
+.opt-btn.reveal {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  opacity: 0.55;
+}
+
+/* Input form */
+.input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.code-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.code-input:focus { border-color: var(--accent); }
+.code-input:disabled { opacity: 0.6; }
+
+.btn-check {
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.btn-check:hover { opacity: 0.85; }
+.btn-check:disabled { opacity: 0.4; cursor: default; }
+
+/* Feedback */
+.feedback {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  animation: fadein 0.2s ease;
+}
+
+.feedback.correct {
+  background: var(--accent-light);
+  color: var(--accent-text);
+  border-left: 3px solid var(--accent);
+}
+
+.feedback.wrong {
+  background: var(--danger-light);
+  color: var(--danger-text);
+  border-left: 3px solid var(--danger);
+}
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Next button */
+.btn-next {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-next:hover { background: var(--surface2); }
+
+.arrow { font-size: 16px; }
+
+/* Results */
+.results-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.result-score {
+  font-family: var(--mono);
+  font-size: 56px;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
+  margin: 16px 0 8px;
+}
+
+.result-denom {
+  font-family: var(--mono);
+  font-size: 22px;
+  color: var(--text-hint);
+  font-weight: 400;
+}
+
+.result-label {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.result-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  line-height: 1.7;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.r-stat {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 12px 8px;
+}
+
+.r-stat-val {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.r-stat-label {
+  font-size: 10px;
+  color: var(--text-hint);
+  margin-top: 4px;
+}
+
+.btn-restart {
+  padding: 12px 32px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.btn-restart:hover { opacity: 0.85; }
+
+/* Top decoration line */
+.deco-bar {
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent) 0%, #5a9a6f 50%, #8bbf9a 100%);
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* Streak animation */
+@keyframes pop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.streak-pop { animation: pop 0.3s ease; }
+
+/* Review mode */
+.mode-btn.review-btn {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.mode-btn.review-btn:hover { background: var(--danger-light); }
+.mode-btn.review-btn.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.review-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px; height: 16px;
+  background: var(--danger);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.mode-btn.review-btn.active .review-badge {
+  background: rgba(255,255,255,0.3);
+}
+.missed-banner {
+  background: var(--danger-light);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--danger-text);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.missed-banner strong { font-weight: 700; }
+.btn-review {
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-light);
+  color: var(--danger-text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.btn-review:hover { background: #f0d0d0; }
+.review-complete {
+  background: var(--accent-light);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-text);
+  margin-bottom: 14px;
+}
+.q-badge.review { background: var(--danger-light); color: var(--danger-text); }
+</style>
+</head>
+<body>
+
+<div class="deco-bar"></div>
+
+<header class="site-header">
+  <span class="site-title">勘定科目クイズ</span>
+  <span class="site-sub">会計ソフト初期登録科目 対応</span>
+</header>
+
+<main class="container">
+  <div id="app"></div>
+</main>
+
+<script>
+const ACCOUNTS = [
+  {code:'111',name:'現金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'112',name:'小口現金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'121',name:'当座預金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'131',name:'普通預金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'139',name:'納税準備預金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'143',name:'定期預金',group:'現金預金',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'150',name:'受取手形',group:'売上債権',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'152',name:'売掛金',group:'売上債権',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'159',name:'貸倒引当金',group:'売上債権',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'161',name:'有価証券',group:'当座資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'171',name:'商品',group:'棚卸資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'175',name:'製品',group:'棚卸資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'176',name:'原材料',group:'棚卸資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'177',name:'仕掛品',group:'棚卸資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'181',name:'前渡金',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'182',name:'立替金',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'183',name:'短期貸付金',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'184',name:'未収入金',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'185',name:'前払費用',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'187',name:'仮払金',group:'その他流動資産',attr:'流動資産',side:'借方',tax:'00'},
+  {code:'211',name:'建物',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'212',name:'建物付属設備',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'213',name:'構築物',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'214',name:'機械装置',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'215',name:'車両運搬具',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'216',name:'工具器具備品',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'221',name:'土地',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'P0'},
+  {code:'222',name:'建設仮勘定',group:'有形固定資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'231',name:'借地権',group:'無形固定資産',attr:'固定資産',side:'借方',tax:'P0'},
+  {code:'232',name:'電話加入権',group:'無形固定資産',attr:'固定資産',side:'借方',tax:'Q3'},
+  {code:'241',name:'投資有価証券',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'242',name:'出資金',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'243',name:'長期貸付金',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'244',name:'差入保証金',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'245',name:'長期前払費用',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'248',name:'保険積立金',group:'投資その他の資産',attr:'固定資産',side:'借方',tax:'00'},
+  {code:'301',name:'支払手形',group:'仕入債務',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'312',name:'買掛金',group:'仕入債務',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'321',name:'短期借入金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'322',name:'未払金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'323',name:'未払費用',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'324',name:'前受金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'325',name:'前受収益',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'326',name:'預り金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'327',name:'未払事業税等',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'328',name:'未払法人税等',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'331',name:'仮受金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'337',name:'賞与引当金',group:'その他流動負債',attr:'流動負債',side:'貸方',tax:'00'},
+  {code:'340',name:'長期借入金',group:'固定負債',attr:'固定負債',side:'貸方',tax:'00'},
+  {code:'351',name:'他固定負債',group:'固定負債',attr:'固定負債',side:'貸方',tax:'00'},
+  {code:'359',name:'退職給付引当金',group:'固定負債',attr:'固定負債',side:'貸方',tax:'00'},
+  {code:'411',name:'資本金',group:'資本金',attr:'純資産',side:'貸方',tax:'00'},
+  {code:'421',name:'資本準備金',group:'資本剰余金',attr:'純資産',side:'貸方',tax:'00'},
+  {code:'431',name:'利益準備金',group:'利益剰余金',attr:'純資産',side:'貸方',tax:'00'},
+  {code:'432',name:'別途積立金',group:'利益剰余金',attr:'純資産',side:'貸方',tax:'00'},
+  {code:'437',name:'繰越利益剰余金',group:'利益剰余金',attr:'純資産',side:'貸方',tax:'00'},
+  {code:'443',name:'自己株式',group:'自己株式',attr:'純資産',side:'借方',tax:'00'},
+  {code:'511',name:'売上高',group:'売上高',attr:'収益',side:'貸方',tax:'B3'},
+  {code:'517',name:'非課税売上高',group:'売上高',attr:'収益',side:'貸方',tax:'A0'},
+  {code:'521',name:'売上値引戻り高',group:'売上高',attr:'収益',side:'借方',tax:'C3'},
+  {code:'531',name:'期首商品棚卸高',group:'商品売上原価',attr:'費用',side:'借方',tax:'00'},
+  {code:'541',name:'商品仕入高',group:'商品売上原価',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'561',name:'期末商品棚卸高',group:'商品売上原価',attr:'費用',side:'貸方',tax:'00'},
+  {code:'711',name:'役員報酬',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'712',name:'給与手当',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'713',name:'賞与',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'722',name:'退職金',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'723',name:'法定福利費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'P0'},
+  {code:'724',name:'福利厚生費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'726',name:'旅費交通費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'727',name:'通信費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'728',name:'販売手数料',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'732',name:'広告宣伝費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'733',name:'交際接待費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'734',name:'会議費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'736',name:'水道光熱費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'737',name:'消耗品費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'738',name:'租税公課',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'739',name:'新聞図書費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'741',name:'支払手数料',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'742',name:'諸会費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'744',name:'リース料',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'745',name:'外注費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'747',name:'地代家賃',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'751',name:'賃借料',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'752',name:'保険料',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'753',name:'修繕維持費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'763',name:'減価償却費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'764',name:'貸倒引当金繰入',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'00'},
+  {code:'781',name:'貸倒損失',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'D3'},
+  {code:'791',name:'雑費',group:'販売費及び一般管理費',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'811',name:'受取利息',group:'営業外収益',attr:'収益',side:'貸方',tax:'A0'},
+  {code:'812',name:'受取配当金',group:'営業外収益',attr:'収益',side:'貸方',tax:'00'},
+  {code:'813',name:'他営業外収益',group:'営業外収益',attr:'収益',side:'貸方',tax:'B3'},
+  {code:'819',name:'雑収入',group:'営業外収益',attr:'収益',side:'貸方',tax:'B3'},
+  {code:'821',name:'支払利息',group:'営業外費用',attr:'費用',side:'借方',tax:'P0'},
+  {code:'899',name:'雑損失',group:'営業外費用',attr:'費用',side:'借方',tax:'Q3'},
+  {code:'911',name:'固定資産売却益',group:'特別利益',attr:'収益',side:'貸方',tax:'00'},
+  {code:'912',name:'他特別利益',group:'特別利益',attr:'収益',side:'貸方',tax:'00'},
+  {code:'921',name:'固定資産売却損',group:'特別損失',attr:'費用',side:'借方',tax:'00'},
+  {code:'924',name:'固定資産除却損',group:'特別損失',attr:'費用',side:'借方',tax:'00'},
+  {code:'928',name:'減損損失',group:'特別損失',attr:'費用',side:'借方',tax:'00'},
+  {code:'931',name:'法人税等',group:'法人税等',attr:'費用',side:'借方',tax:'00'},
+  {code:'932',name:'法人税等調整額',group:'法人税等',attr:'費用',side:'借方',tax:'00'},
+];
+
+const MODES = [
+  {id:'code2name', label:'コード→科目名'},
+  {id:'name2code', label:'科目名→コード'},
+  {id:'attr',      label:'属性・貸借'},
+  {id:'group',     label:'グループ'},
+];
+
+const TOTAL_Q = 15;
+
+// Persistent missed questions pool (survives mode switches)
+let missedQuestions = [];
+let reviewQueue = [];
+
+let state = {
+  mode: 'code2name',
+  isReviewMode: false,
+  hintOn: true,
+  question: null,
+  answered: false,
+  correct: false,
+  selectedWrong: null,
+  score: 0,
+  total: 0,
+  streak: 0,
+  maxStreak: 0,
+  qNum: 0,
+  reviewTotal: 0,
+  inputVal: '',
+  showResult: false,
+  reviewComplete: false,
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function generateQuestion(mode) {
+  const account = ACCOUNTS[Math.floor(Math.random()*ACCOUNTS.length)];
+  const q = {account, mode};
+
+  if (mode === 'code2name') {
+    q.question = `コード <strong style="font-family:var(--mono);font-size:18px;color:var(--accent)">${account.code}</strong> の勘定科目名は？`;
+    q.answer = account.name;
+    const wrongs = shuffle(ACCOUNTS.filter(a=>a.code!==account.code)).slice(0,3).map(a=>a.name);
+    q.options = shuffle([account.name, ...wrongs]);
+    q.type = 'choice';
+    q.hint = `コード帯：${account.code[0]}xx 台　／　分類：${account.attr}`;
+  } else if (mode === 'name2code') {
+    q.question = `「<strong>${account.name}</strong>」の勘定科目コードは？`;
+    q.answer = account.code;
+    q.type = 'input';
+    q.hint = `分類：${account.attr}　／　グループ：${account.group}`;
+  } else if (mode === 'attr') {
+    const ask = Math.random() > 0.5 ? 'attr' : 'side';
+    if (ask === 'attr') {
+      q.question = `「<strong>${account.name}</strong>」（${account.code}）の<u>科目属性</u>は？`;
+      q.answer = account.attr;
+      const all = ['流動資産','固定資産','流動負債','固定負債','純資産','収益','費用'];
+      const wrongs = shuffle(all.filter(x=>x!==account.attr)).slice(0,3);
+      q.options = shuffle([account.attr, ...wrongs]);
+      q.type = 'choice';
+      q.hint = `グループ：${account.group}　／　コード：${account.code}`;
+    } else {
+      q.question = `「<strong>${account.name}</strong>」（${account.code}）の正規の残高は<u>借方・貸方</u>どちら？`;
+      q.answer = account.side;
+      q.options = shuffle(['借方','貸方']);
+      q.type = 'choice';
+      q.hint = `属性：${account.attr}　／　グループ：${account.group}`;
+    }
+  } else if (mode === 'group') {
+    q.question = `「<strong>${account.name}</strong>」（${account.code}）が属する<u>グループ</u>は？`;
+    q.answer = account.group;
+    const sameAttr = ACCOUNTS.filter(a=>a.attr===account.attr && a.group!==account.group);
+    const others = ACCOUNTS.filter(a=>a.attr!==account.attr);
+    const pool = shuffle([...sameAttr, ...others]);
+    const wrongs = [];
+    const seen = new Set([account.group]);
+    for (const a of pool) {
+      if (!seen.has(a.group)) { seen.add(a.group); wrongs.push(a.group); }
+      if (wrongs.length >= 3) break;
+    }
+    while (wrongs.length < 3) {
+      const fallbacks = ['その他流動資産','仕入債務','営業外費用','特別利益'];
+      const f = fallbacks.find(x=>!seen.has(x)) || '固定負債';
+      wrongs.push(f); seen.add(f);
+    }
+    q.options = shuffle([account.group, ...wrongs.slice(0,3)]);
+    q.type = 'choice';
+    q.hint = `属性：${account.attr}　／　コード：${account.code}`;
+  }
+  return q;
+}
+
+function nextQuestion() {
+  if (state.isReviewMode) {
+    if (reviewQueue.length === 0) {
+      state.reviewComplete = true;
+      render();
+      return;
+    }
+    state.question = reviewQueue.shift();
+    state.answered = false;
+    state.correct = false;
+    state.selectedWrong = null;
+    state.inputVal = '';
+    render();
+    if (state.question.type === 'input') {
+      const inp = document.getElementById('code-input');
+      if (inp) inp.focus();
+    }
+    return;
+  }
+  if (state.qNum >= TOTAL_Q) {
+    state.showResult = true;
+    render();
+    return;
+  }
+  state.question = generateQuestion(state.mode);
+  state.answered = false;
+  state.correct = false;
+  state.selectedWrong = null;
+  state.inputVal = '';
+  render();
+  if (state.question.type === 'input') {
+    const inp = document.getElementById('code-input');
+    if (inp) inp.focus();
+  }
+}
+
+function handleAnswer(chosen) {
+  if (state.answered) return;
+  state.answered = true;
+  state.total++;
+  if (!state.isReviewMode) state.qNum++;
+  state.correct = (chosen === state.question.answer);
+  if (!state.correct) state.selectedWrong = chosen;
+  if (state.correct) {
+    state.score++;
+    state.streak++;
+    if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+    // In review mode: remove from missed list on correct answer
+    if (state.isReviewMode) {
+      const key = state.question._missedKey;
+      missedQuestions = missedQuestions.filter(q => q._missedKey !== key);
+    }
+  } else {
+    state.streak = 0;
+    // Add to missed list (only in normal mode, avoid duplicates)
+    if (!state.isReviewMode) {
+      const q = state.question;
+      const key = q.account.code + '_' + q.mode + '_' + (q.answer||'');
+      if (!missedQuestions.find(m => m._missedKey === key)) {
+        missedQuestions.push({...q, _missedKey: key});
+      }
+    } else {
+      // Re-add to end of queue for another attempt
+      const q = {...state.question};
+      reviewQueue.push(q);
+    }
+  }
+  render();
+}
+
+function handleInputChange(e) {
+  state.inputVal = e.target.value;
+}
+
+function handleInputSubmit() {
+  if (state.answered) return;
+  const val = state.inputVal.trim();
+  if (!val) return;
+  handleAnswer(val);
+}
+
+function setMode(id) {
+  state.mode = id;
+  state.isReviewMode = false;
+  startQuiz();
+}
+
+function startReviewMode() {
+  if (missedQuestions.length === 0) return;
+  state.isReviewMode = true;
+  state.reviewComplete = false;
+  state.score = 0;
+  state.total = 0;
+  state.streak = 0;
+  state.maxStreak = 0;
+  state.reviewTotal = missedQuestions.length;
+  reviewQueue = shuffle([...missedQuestions]);
+  nextQuestion();
+}
+
+function toggleHint() {
+  state.hintOn = document.getElementById('hint-toggle').checked;
+  render();
+  if (state.question && state.question.type === 'input' && !state.answered) {
+    const inp = document.getElementById('code-input');
+    if (inp) inp.focus();
+  }
+}
+
+function startQuiz() {
+  state.score = 0; state.total = 0;
+  state.streak = 0; state.maxStreak = 0;
+  state.qNum = 0; state.showResult = false;
+  state.isReviewMode = false;
+  state.reviewComplete = false;
+  nextQuestion();
+}
+
+function clearMissed() {
+  missedQuestions = [];
+  render();
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const pct = state.total > 0 ? Math.round(state.score/state.total*100) : 0;
+
+  // REVIEW COMPLETE
+  if (state.isReviewMode && state.reviewComplete) {
+    app.innerHTML = `
+      <div class="review-complete">
+        ✓ 復習完了！　間違えた ${state.reviewTotal} 問をすべて正解しました
+      </div>
+      <div class="results-card">
+        <div style="font-size:13px;color:var(--text-hint);margin-bottom:4px;">復習モード</div>
+        <div class="result-label">お疲れ様でした</div>
+        <div class="result-score">${state.score}<span class="result-denom"> / ${state.total}</span></div>
+        <div class="result-sub">復習正答率 ${pct}%</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn-restart" onclick="setMode(state.mode)">通常クイズに戻る</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // RESULT SCREEN (normal mode)
+  if (state.showResult && !state.isReviewMode) {
+    const grade = pct >= 90 ? '完璧です！' : pct >= 70 ? 'よくできました' : pct >= 50 ? 'もう少し！' : 'もう一度復習しよう';
+    const missedCount = missedQuestions.length;
+    const reviewBtn = missedCount > 0 ? `
+      <button class="btn-review" onclick="startReviewMode()">
+        間違えた ${missedCount} 問を復習する →
+      </button>` : `<p style="font-size:12px;color:var(--text-hint);margin-top:8px;">間違いなし！完璧です</p>`;
+    app.innerHTML = `
+      <div class="results-card">
+        <div style="font-size:13px;color:var(--text-hint);margin-bottom:4px;">${MODES.find(m=>m.id===state.mode).label}</div>
+        <div class="result-label">${grade}</div>
+        <div class="result-score">${state.score}<span class="result-denom"> / ${TOTAL_Q}</span></div>
+        <div class="result-sub">正答率 ${pct}%　最大連続正解 ${state.maxStreak}問</div>
+        <div class="result-stats">
+          <div class="r-stat"><div class="r-stat-val">${pct}%</div><div class="r-stat-label">正答率</div></div>
+          <div class="r-stat"><div class="r-stat-val">${state.maxStreak}</div><div class="r-stat-label">最大連続</div></div>
+          <div class="r-stat"><div class="r-stat-val">${state.score}</div><div class="r-stat-label">正解数</div></div>
+        </div>
+        ${reviewBtn}
+        <div style="margin-top:10px;">
+          <button class="btn-restart" onclick="startQuiz()">もう一度挑戦する</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const q = state.question;
+  if (!q) return;
+
+  // Mode tabs
+  const missedCount = missedQuestions.length;
+  const tabs = MODES.map(m =>
+    `<button class="mode-btn${(!state.isReviewMode && state.mode===m.id)?' active':''}" onclick="setMode('${m.id}')">${m.label}</button>`
+  ).join('');
+  const reviewTabLabel = missedCount > 0
+    ? `復習<span class="review-badge">${missedCount}</span>`
+    : `復習`;
+  const reviewTabActive = state.isReviewMode ? ' active' : '';
+  const reviewTabDisabled = missedCount === 0 ? ' disabled style="opacity:0.35;cursor:not-allowed;"' : '';
+  const reviewTab = `<button class="mode-btn review-btn${reviewTabActive}"${reviewTabDisabled} onclick="${missedCount>0?'startReviewMode()':''}">${reviewTabLabel}</button>`;
+
+  // Hint toggle
+  const hintToggle = `
+    <label class="hint-toggle">
+      <input type="checkbox" id="hint-toggle" onchange="toggleHint()" ${state.hintOn?'checked':''}>
+      ヒント表示
+    </label>`;
+
+  // Stats
+  const streakClass = state.streak >= 3 ? ' streak' : '';
+  let statsHtml;
+  if (state.isReviewMode) {
+    const remaining = reviewQueue.length + (state.answered ? 0 : 1);
+    statsHtml = `
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-val accent">${state.score}</div><div class="stat-label">正解</div></div>
+        <div class="stat-box"><div class="stat-val">${state.total}</div><div class="stat-label">回答済</div></div>
+        <div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-label">正答率</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--danger)">${remaining}</div><div class="stat-label">残り問題</div></div>
+      </div>`;
+  } else {
+    statsHtml = `
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-val accent">${state.score}</div><div class="stat-label">正解</div></div>
+        <div class="stat-box"><div class="stat-val">${state.total}</div><div class="stat-label">回答済</div></div>
+        <div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-label">正答率</div></div>
+        <div class="stat-box"><div class="stat-val${streakClass}">${state.streak}</div><div class="stat-label">連続正解</div></div>
+      </div>`;
+  }
+
+  // Progress
+  let progVal, progLabel;
+  if (state.isReviewMode) {
+    const done = state.total;
+    const total = state.reviewTotal + (reviewQueue.length > 0 ? reviewQueue.length : 0);
+    progVal = total > 0 ? Math.round(done / (done + reviewQueue.length + (state.answered?0:1)) * 100) : 0;
+    progLabel = `${done}/${done + reviewQueue.length + (state.answered?0:1)}`;
+  } else {
+    progVal = Math.round(state.qNum / TOTAL_Q * 100);
+    progLabel = `${state.qNum}/${TOTAL_Q}`;
+  }
+  const progress = `
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:${progVal}%;${state.isReviewMode?'background:var(--danger);':''}"></div></div>
+      <div class="progress-label">${progLabel}</div>
+    </div>`;
+
+  // Question card
+  const hintHtml = (state.hintOn && q.hint)
+    ? `<div class="q-hint">${q.hint}</div>`
+    : '';
+  const badgeLabel = state.isReviewMode ? '復習' : MODES.find(m=>m.id===state.mode).label;
+  const badgeCls = state.isReviewMode ? 'q-badge review' : 'q-badge';
+  const qNumLabel = state.isReviewMode ? `復習 ${state.total+1}` : `問 ${state.qNum+1}`;
+
+  const questionCard = `
+    <div class="question-card">
+      <div class="q-meta">
+        <span class="q-num">${qNumLabel}</span>
+        <span class="${badgeCls}">${badgeLabel}</span>
+      </div>
+      <div class="q-text">${q.question}</div>
+      ${hintHtml}
+    </div>`;
+
+  // Answer area
+  let answerArea = '';
+  if (q.type === 'choice') {
+    const btns = q.options.map(opt => {
+      let cls = 'opt-btn';
+      if (state.answered) {
+        if (opt === q.answer) cls += state.correct ? ' correct' : ' reveal';
+        else if (opt === state.selectedWrong) cls += ' wrong';
+      }
+      const safeOpt = opt.replace(/'/g,"\\'");
+      return `<button class="${cls}" onclick="handleAnswer('${safeOpt}')" ${state.answered?'disabled':''}>${opt}</button>`;
+    }).join('');
+    answerArea = `<div class="options-grid">${btns}</div>`;
+  } else {
+    const inputCls = state.answered ? (state.correct ? ' correct' : ' wrong') : '';
+    answerArea = `
+      <div class="input-row">
+        <input class="code-input${inputCls}" type="text" id="code-input"
+          placeholder="3桁のコードを入力"
+          value="${state.inputVal}"
+          oninput="handleInputChange(event)"
+          onkeydown="if(event.key==='Enter')handleInputSubmit()"
+          ${state.answered?'disabled':''}
+          autocomplete="off" inputmode="numeric" maxlength="3" />
+        <button class="btn-check" onclick="handleInputSubmit()" ${state.answered?'disabled':''}>確認</button>
+      </div>`;
+  }
+
+  // Feedback
+  let feedback = '';
+  if (state.answered) {
+    if (state.correct) {
+      const streakMsg = state.streak > 1 ? `　${state.streak}連続正解中！` : '';
+      const reviewMsg = state.isReviewMode ? '　復習リストから削除しました' : '';
+      feedback = `<div class="feedback correct">正解です！${streakMsg}${reviewMsg}</div>`;
+    } else {
+      const ans = q.answer;
+      const retryMsg = state.isReviewMode ? '　もう一度キューに追加しました' : '';
+      feedback = `<div class="feedback wrong">不正解　正解：<strong>${ans}</strong>${retryMsg}</div>`;
+    }
+  }
+
+  // Next button
+  const isLast = state.isReviewMode ? (reviewQueue.length === 0 && state.answered) : (state.qNum >= TOTAL_Q);
+  const nextLabel = isLast
+    ? (state.isReviewMode ? '復習完了' : '結果を見る')
+    : '次の問題';
+  const nextBtn = state.answered ? `
+    <button class="btn-next" onclick="nextQuestion()">
+      ${nextLabel} <span class="arrow">→</span>
+    </button>` : '';
+
+  app.innerHTML = `
+    ${statsHtml}
+    ${progress}
+    <div class="controls-row">${tabs}${reviewTab}${hintToggle}</div>
+    ${questionCard}
+    ${answerArea}
+    ${feedback}
+    ${nextBtn}`;
+
+  if (q.type === 'input' && !state.answered) {
+    const inp = document.getElementById('code-input');
+    if (inp) inp.focus();
+  }
+}
+
+startQuiz();
+</script>
+</body>
+</html>
